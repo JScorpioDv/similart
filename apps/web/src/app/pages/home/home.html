@@ -1,0 +1,38 @@
+<main class="home">
+  <h1>Similart</h1>
+  <p class="tagline">Dibuja la imagen de referencia y compite por el mayor % de similitud.</p>
+
+  <label class="field">
+    Tu nombre
+    <input
+      type="text"
+      [(ngModel)]="username"
+      placeholder="Ej. Ana"
+      maxlength="20"
+      autocomplete="off"
+    />
+  </label>
+
+  @if (errorMessage()) {
+    <p class="error">{{ errorMessage() }}</p>
+  }
+
+  <div class="actions">
+    <button class="primary" type="button" (click)="createRoom()" [disabled]="creating()">
+      {{ creating() ? 'Creando sala...' : 'Crear sala' }}
+    </button>
+
+    <div class="divider">o</div>
+
+    <div class="join">
+      <input
+        type="text"
+        [(ngModel)]="joinCode"
+        placeholder="Código de sala"
+        maxlength="6"
+        autocomplete="off"
+      />
+      <button type="button" (click)="joinRoom()">Unirse</button>
+    </div>
+  </div>
+</main>
