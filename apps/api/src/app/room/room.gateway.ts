@@ -8,14 +8,14 @@ import {
   WebSocketServer,
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
-import {
+import { SocketEvent } from '@similart/shared-types';
+import type {
   DrawSegment,
   ErrorPayload,
   JoinRoomPayload,
   PlayerInfo,
   RoomState,
   RoomStatus,
-  SocketEvent,
   SubmitDrawingPayload,
 } from '@similart/shared-types';
 import { PrismaService } from '../prisma/prisma.service';
