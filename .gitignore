@@ -54,3 +54,11 @@ test-output
 
 # environment
 .env
+.env.local
+.env.*.local
+
+# lockfile (intentionally ignored per project decision — see README/CLAUDE.md if this needs revisiting)
+package-lock.json
+
+# logs
+*.log
