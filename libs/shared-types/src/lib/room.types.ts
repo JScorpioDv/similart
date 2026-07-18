@@ -6,11 +6,16 @@ export interface PlayerInfo {
   isHost: boolean;
 }
 
+export interface ImageInfo {
+  url: string;
+  palette: string[];
+}
+
 export interface RoomState {
   code: string;
   status: RoomStatus;
   players: PlayerInfo[];
-  imageUrl: string | null;
+  image: ImageInfo | null;
 }
 
 export interface CreateRoomResponse {

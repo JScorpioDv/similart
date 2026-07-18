@@ -8,6 +8,7 @@ export const SocketEvent = {
   SubmitDrawing: 'draw:submit',
 
   // server -> client
+  Joined: 'room:joined',
   RoomState: 'room:state',
   RoundStarted: 'round:started',
   OpponentDrawSegment: 'draw:opponentSegment',

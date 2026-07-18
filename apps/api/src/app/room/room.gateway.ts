@@ -12,6 +12,7 @@ import { SocketEvent } from '@similart/shared-types';
 import type {
   DrawSegment,
   ErrorPayload,
+  JoinedPayload,
   JoinRoomPayload,
   PlayerInfo,
   RoomState,
@@ -76,6 +77,7 @@ export class RoomGateway implements OnGatewayDisconnect {
     });
     await client.join(room.code);
 
+    client.emit(SocketEvent.Joined, { userId: user.id } satisfies JoinedPayload);
     this.logger.log(`${payload.username} joined room ${room.code}`);
     await this.broadcastRoomState(room.code);
   }
@@ -131,7 +133,7 @@ export class RoomGateway implements OnGatewayDisconnect {
     });
 
     this.server.to(room.code).emit(SocketEvent.RoundStarted, {
-      imageUrl: image.url,
+      image: { url: image.url, palette: image.palette },
       startedAt: new Date().toISOString(),
     });
     await this.broadcastRoomState(room.code);
@@ -199,6 +201,7 @@ export class RoomGateway implements OnGatewayDisconnect {
       where: { id: room.id },
       data: { status: 'FINISHED' },
     });
+    await this.broadcastRoomState(room.code);
 
     this.server.to(room.code).emit(SocketEvent.RoundFinished, {
       result: {
@@ -275,7 +278,9 @@ export class RoomGateway implements OnGatewayDisconnect {
     const state: RoomState = {
       code: room.code,
       status: room.status as RoomStatus,
-      imageUrl: room.image?.url ?? null,
+      image: room.image
+        ? { url: room.image.url, palette: room.image.palette }
+        : null,
       players: room.players.map(
         (p): PlayerInfo => ({
           userId: p.userId,

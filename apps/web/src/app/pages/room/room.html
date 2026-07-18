@@ -1,0 +1,128 @@
+<div class="room">
+  <header class="room-header">
+    <div class="code">Sala: <strong>{{ roomCode() }}</strong></div>
+    <div class="status">{{ roomState()?.status }}</div>
+  </header>
+
+  @if (errorMessage()) {
+    <p class="error">{{ errorMessage() }}</p>
+  }
+
+  @if (roomState()?.status === 'WAITING') {
+    <section class="lobby">
+      <h2>Jugadores en la sala</h2>
+      <ul>
+        @for (player of roomState()?.players ?? []; track player.userId) {
+          <li>
+            {{ player.username }}
+            @if (player.isHost) {
+              <span class="badge">Host</span>
+            }
+          </li>
+        }
+      </ul>
+
+      @if (isHost()) {
+        <button
+          class="primary"
+          type="button"
+          (click)="startRound()"
+          [disabled]="!canStart()"
+        >
+          Empezar partida
+        </button>
+        @if (!canStart()) {
+          <p class="hint">Se necesitan al menos 2 jugadores.</p>
+        }
+      } @else {
+        <p class="hint">Esperando a que el host empiece la partida...</p>
+      }
+    </section>
+  }
+
+  @if (roomState()?.status === 'DRAWING' || roomState()?.status === 'SCORING') {
+    <section class="game">
+      <div class="canvas-block">
+        <h3>Tu lienzo</h3>
+        <canvas
+          #ownCanvas
+          class="canvas"
+          [width]="canvasSize"
+          [height]="canvasSize"
+          (pointerdown)="onPointerDown($event)"
+          (pointermove)="onPointerMove($event)"
+          (pointerup)="onPointerUp()"
+          (pointerleave)="onPointerUp()"
+        ></canvas>
+
+        <div class="palette">
+          @for (color of currentImage()?.palette ?? []; track color) {
+            <button
+              type="button"
+              class="swatch"
+              [class.selected]="color === selectedColor()"
+              [style.background]="color"
+              [attr.aria-label]="color"
+              (click)="selectColor(color)"
+            ></button>
+          }
+        </div>
+
+        <button
+          class="primary"
+          type="button"
+          (click)="submitDrawing()"
+          [disabled]="hasSubmitted()"
+        >
+          {{ hasSubmitted() ? 'Dibujo enviado' : 'Enviar dibujo' }}
+        </button>
+      </div>
+
+      <div class="reference-block">
+        <h3>Imagen a replicar</h3>
+        @if (currentImage(); as image) {
+          <img class="reference" [src]="image.url" alt="Imagen de referencia" />
+        }
+      </div>
+
+      <div class="opponents-block">
+        <h3>Rivales</h3>
+        <div class="opponent-canvases">
+          @for (opponent of opponents(); track opponent.userId) {
+            <div class="opponent">
+              <span class="username">{{ opponent.username }}</span>
+              <canvas
+                class="canvas"
+                [id]="'opp-canvas-' + opponent.userId"
+                [width]="canvasSize"
+                [height]="canvasSize"
+              ></canvas>
+            </div>
+          }
+        </div>
+      </div>
+    </section>
+  }
+
+  @if (roundResult(); as result) {
+    <section class="results">
+      <h2>Resultados</h2>
+      <ol>
+        @for (playerResult of result.results; track playerResult.userId) {
+          <li [class.winner]="playerResult.userId === result.winnerId">
+            <span class="username">{{ playerResult.username }}</span>
+            <span class="score">{{ playerResult.similarityScore }}%</span>
+          </li>
+        }
+      </ol>
+
+      @if (isHost()) {
+        <button class="primary" type="button" (click)="playAgain()">
+          Volver a jugar
+        </button>
+      } @else {
+        <p class="hint">Esperando a que el host empiece otra partida...</p>
+      }
+    </section>
+  }
+</div>
