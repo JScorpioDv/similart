@@ -54,6 +54,7 @@ test-output
 
 # environment
 .env
+.env.example
 .env.local
 .env.*.local
 

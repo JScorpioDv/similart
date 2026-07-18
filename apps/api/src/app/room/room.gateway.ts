@@ -19,17 +19,12 @@ import type {
   SubmitDrawingPayload,
 } from '@similart/shared-types';
 import { PrismaService } from '../prisma/prisma.service';
+import { SimilarityService } from '../similarity/similarity.service';
 
 interface SocketContext {
   roomId: string;
   roomCode: string;
   userId: string;
-}
-
-// TODO: real similarity algorithm not decided yet — placeholder so the
-// join -> draw -> submit -> results flow can be exercised end to end.
-function calculateSimilarity(): number {
-  return Math.round(Math.random() * 10000) / 100;
 }
 
 @WebSocketGateway({ cors: { origin: '*' } })
@@ -40,7 +35,10 @@ export class RoomGateway implements OnGatewayDisconnect {
   private readonly logger = new Logger(RoomGateway.name);
   private readonly sockets = new Map<string, SocketContext>();
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly similarity: SimilarityService,
+  ) {}
 
   @SubscribeMessage(SocketEvent.JoinRoom)
   async onJoinRoom(
@@ -166,11 +164,15 @@ export class RoomGateway implements OnGatewayDisconnect {
     });
     if (!room?.image) return;
 
+    const similarityScore = await this.similarity.compare(
+      room.image.url,
+      payload.canvasData,
+    );
     await this.prisma.roomPlayer.update({
       where: { roomId_userId: { roomId: ctx.roomId, userId: ctx.userId } },
       data: {
         canvasData: payload.canvasData,
-        similarityScore: calculateSimilarity(),
+        similarityScore,
       },
     });
 

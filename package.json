@@ -5,11 +5,16 @@
   "scripts": {
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "db:seed": "tsx prisma/seed.ts"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
   },
   "private": true,
   "devDependencies": {
     "prisma": "^6.2.1",
+    "tsx": "^4.19.2",
     "@angular-devkit/core": "~22.0.4",
     "@angular-devkit/schematics": "~22.0.4",
     "@angular/build": "~22.0.4",
@@ -85,6 +90,7 @@
     "msgpackr-extract@3.0.4": true,
     "nx@23.1.0": true,
     "prisma@6.19.3": true,
-    "unrs-resolver@1.12.2": true
+    "unrs-resolver@1.12.2": true,
+    "sharp@0.33.5": true
   }
 }

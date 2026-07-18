@@ -12,3 +12,7 @@ export interface RoomState {
   players: PlayerInfo[];
   imageUrl: string | null;
 }
+
+export interface CreateRoomResponse {
+  code: string;
+}
