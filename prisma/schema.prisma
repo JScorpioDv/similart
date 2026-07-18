@@ -67,6 +67,7 @@ model Image {
   url        String
   difficulty Difficulty @default(MEDIUM)
   tags       String[]
+  palette    String[]
   createdAt  DateTime   @default(now())
 
   rooms Room[]

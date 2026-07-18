@@ -1,4 +1,4 @@
-import { RoomState } from './room.types.js';
+import { ImageInfo, RoomState } from './room.types.js';
 import { RoundResult } from './game.types.js';
 
 // client -> server
@@ -14,12 +14,16 @@ export interface SubmitDrawingPayload {
 
 // server -> client
 
+export interface JoinedPayload {
+  userId: string;
+}
+
 export interface RoomStatePayload {
   room: RoomState;
 }
 
 export interface RoundStartedPayload {
-  imageUrl: string;
+  image: ImageInfo;
   startedAt: string;
 }
 

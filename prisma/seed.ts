@@ -1,4 +1,5 @@
 import { Difficulty, PrismaClient } from '@prisma/client';
+import { extractPalette } from './extract-palette';
 
 const prisma = new PrismaClient();
 
@@ -42,8 +43,11 @@ const images: { url: string; difficulty: Difficulty; tags: string[] }[] = [
 ];
 
 async function main() {
+  await prisma.image.deleteMany();
   for (const image of images) {
-    await prisma.image.create({ data: image });
+    const palette = await extractPalette(image.url);
+    await prisma.image.create({ data: { ...image, palette } });
+    console.log(`${image.url} -> ${palette.join(', ')}`);
   }
   console.log(`Seeded ${images.length} images.`);
 }
