@@ -15,6 +15,7 @@ import type {
   JoinedPayload,
   JoinRoomPayload,
   PlayerInfo,
+  ProgressPayload,
   RoomState,
   RoomStatus,
   SubmitDrawingPayload,
@@ -35,6 +36,10 @@ export class RoomGateway implements OnGatewayDisconnect {
 
   private readonly logger = new Logger(RoomGateway.name);
   private readonly sockets = new Map<string, SocketContext>();
+  // per-room, per-user stroke history for the current round — enables undo/redo to
+  // stay in sync across every client (own canvas + opponents), not just the drawer's
+  private readonly strokesByRoom = new Map<string, Map<string, DrawSegment[]>>();
+  private readonly redoByRoom = new Map<string, Map<string, DrawSegment[]>>();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -132,6 +137,9 @@ export class RoomGateway implements OnGatewayDisconnect {
       data: { status: 'DRAWING', imageId: image.id },
     });
 
+    this.strokesByRoom.set(room.code, new Map());
+    this.redoByRoom.set(room.code, new Map());
+
     this.server.to(room.code).emit(SocketEvent.RoundStarted, {
       image: { url: image.url, palette: image.palette },
       startedAt: new Date().toISOString(),
@@ -147,9 +155,87 @@ export class RoomGateway implements OnGatewayDisconnect {
     const ctx = this.sockets.get(client.id);
     if (!ctx) return;
 
+    this.getUserStrokes(ctx.roomCode, ctx.userId).push(segment);
+    // a fresh stroke invalidates whatever could have been redone
+    this.getUserRedo(ctx.roomCode, ctx.userId).length = 0;
+
     client
       .to(ctx.roomCode)
       .emit(SocketEvent.OpponentDrawSegment, { ...segment, userId: ctx.userId });
+  }
+
+  @SubscribeMessage(SocketEvent.Undo)
+  onUndo(@ConnectedSocket() client: Socket) {
+    const ctx = this.sockets.get(client.id);
+    if (!ctx) return;
+
+    const strokes = this.getUserStrokes(ctx.roomCode, ctx.userId);
+    const removed = strokes.pop();
+    if (!removed) return;
+
+    this.getUserRedo(ctx.roomCode, ctx.userId).push(removed);
+    this.server.to(ctx.roomCode).emit(SocketEvent.UndoApplied, {
+      userId: ctx.userId,
+      strokeId: removed.strokeId,
+    });
+  }
+
+  @SubscribeMessage(SocketEvent.Redo)
+  onRedo(@ConnectedSocket() client: Socket) {
+    const ctx = this.sockets.get(client.id);
+    if (!ctx) return;
+
+    const redoStack = this.getUserRedo(ctx.roomCode, ctx.userId);
+    const restored = redoStack.pop();
+    if (!restored) return;
+
+    this.getUserStrokes(ctx.roomCode, ctx.userId).push(restored);
+    this.server.to(ctx.roomCode).emit(SocketEvent.RedoApplied, {
+      userId: ctx.userId,
+      segment: restored,
+    });
+  }
+
+  @SubscribeMessage(SocketEvent.Progress)
+  onProgress(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() payload: ProgressPayload,
+  ) {
+    const ctx = this.sockets.get(client.id);
+    if (!ctx) return;
+
+    client.to(ctx.roomCode).emit(SocketEvent.OpponentProgress, {
+      userId: ctx.userId,
+      similarityPercent: payload.similarityPercent,
+    });
+  }
+
+  private getUserStrokes(roomCode: string, userId: string): DrawSegment[] {
+    let room = this.strokesByRoom.get(roomCode);
+    if (!room) {
+      room = new Map();
+      this.strokesByRoom.set(roomCode, room);
+    }
+    let strokes = room.get(userId);
+    if (!strokes) {
+      strokes = [];
+      room.set(userId, strokes);
+    }
+    return strokes;
+  }
+
+  private getUserRedo(roomCode: string, userId: string): DrawSegment[] {
+    let room = this.redoByRoom.get(roomCode);
+    if (!room) {
+      room = new Map();
+      this.redoByRoom.set(roomCode, room);
+    }
+    let redo = room.get(userId);
+    if (!redo) {
+      redo = [];
+      room.set(userId, redo);
+    }
+    return redo;
   }
 
   @SubscribeMessage(SocketEvent.SubmitDrawing)
@@ -237,6 +323,9 @@ export class RoomGateway implements OnGatewayDisconnect {
       data: { status: 'WAITING', imageId: null },
     });
 
+    this.strokesByRoom.delete(ctx.roomCode);
+    this.redoByRoom.delete(ctx.roomCode);
+
     await this.broadcastRoomState(ctx.roomCode);
   }
 
@@ -262,9 +351,13 @@ export class RoomGateway implements OnGatewayDisconnect {
       await this.prisma.room
         .delete({ where: { id: ctx.roomId } })
         .catch(() => undefined);
+      this.strokesByRoom.delete(ctx.roomCode);
+      this.redoByRoom.delete(ctx.roomCode);
       return;
     }
 
+    this.strokesByRoom.get(ctx.roomCode)?.delete(ctx.userId);
+    this.redoByRoom.get(ctx.roomCode)?.delete(ctx.userId);
     await this.broadcastRoomState(ctx.roomCode);
   }
 

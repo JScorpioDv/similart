@@ -55,6 +55,13 @@
           (pointerleave)="onPointerUp()"
         ></canvas>
 
+        <div class="similarity-meter">
+          <div class="similarity-bar">
+            <div class="similarity-fill" [style.width.%]="mySimilarity()"></div>
+          </div>
+          <span class="similarity-label">{{ mySimilarity() }}% similitud</span>
+        </div>
+
         <div class="palette">
           @for (color of currentImage()?.palette ?? []; track color) {
             <button
@@ -66,6 +73,35 @@
               (click)="selectColor(color)"
             ></button>
           }
+        </div>
+
+        <label class="brush-size">
+          Grosor: {{ brushWidth() }}px
+          <input
+            type="range"
+            [min]="minBrushWidth"
+            [max]="maxBrushWidth"
+            [value]="brushWidth()"
+            [disabled]="hasSubmitted()"
+            (input)="onBrushWidthChange($event)"
+          />
+        </label>
+
+        <div class="history-actions">
+          <button
+            type="button"
+            (click)="undo()"
+            [disabled]="!canUndo() || hasSubmitted()"
+          >
+            Deshacer
+          </button>
+          <button
+            type="button"
+            (click)="redo()"
+            [disabled]="!canRedo() || hasSubmitted()"
+          >
+            Rehacer
+          </button>
         </div>
 
         <button
@@ -97,6 +133,17 @@
                 [width]="canvasSize"
                 [height]="canvasSize"
               ></canvas>
+              <div class="similarity-meter">
+                <div class="similarity-bar">
+                  <div
+                    class="similarity-fill"
+                    [style.width.%]="opponentSimilarity().get(opponent.userId) ?? 0"
+                  ></div>
+                </div>
+                <span class="similarity-label">
+                  {{ opponentSimilarity().get(opponent.userId) ?? 0 }}% similitud
+                </span>
+              </div>
             </div>
           }
         </div>

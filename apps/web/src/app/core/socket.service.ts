@@ -5,10 +5,14 @@ import type {
   JoinedPayload,
   JoinRoomPayload,
   OpponentDrawSegment,
+  OpponentProgressPayload,
+  ProgressPayload,
+  RedoAppliedPayload,
   RoomStatePayload,
   RoundFinishedPayload,
   RoundStartedPayload,
   SubmitDrawingPayload,
+  UndoAppliedPayload,
 } from '@similart/shared-types';
 import { SocketEvent } from '@similart/shared-types';
 import { fromEvent, Observable } from 'rxjs';
@@ -43,6 +47,18 @@ export class SocketService {
     this.socket,
     SocketEvent.ErrorEvent,
   );
+  readonly undoApplied$: Observable<UndoAppliedPayload> = fromEvent(
+    this.socket,
+    SocketEvent.UndoApplied,
+  );
+  readonly redoApplied$: Observable<RedoAppliedPayload> = fromEvent(
+    this.socket,
+    SocketEvent.RedoApplied,
+  );
+  readonly opponentProgress$: Observable<OpponentProgressPayload> = fromEvent(
+    this.socket,
+    SocketEvent.OpponentProgress,
+  );
 
   connect(): void {
     if (!this.socket.connected) this.socket.connect();
@@ -74,5 +90,17 @@ export class SocketService {
 
   playAgain(): void {
     this.socket.emit(SocketEvent.PlayAgain);
+  }
+
+  undo(): void {
+    this.socket.emit(SocketEvent.Undo);
+  }
+
+  redo(): void {
+    this.socket.emit(SocketEvent.Redo);
+  }
+
+  sendProgress(payload: ProgressPayload): void {
+    this.socket.emit(SocketEvent.Progress, payload);
   }
 }

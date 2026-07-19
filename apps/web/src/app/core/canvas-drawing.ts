@@ -1,4 +1,4 @@
-import type { StrokePoint } from '@similart/shared-types';
+import type { DrawSegment, StrokePoint } from '@similart/shared-types';
 
 export function getCanvasPoint(
   canvas: HTMLCanvasElement,
@@ -54,5 +54,22 @@ export function drawStroke(
   }
   for (let i = 1; i < points.length; i++) {
     drawLineSegment(ctx, points[i - 1], points[i], color, lineWidth);
+  }
+}
+
+export function clearCanvas(ctx: CanvasRenderingContext2D, size: number): void {
+  ctx.clearRect(0, 0, size, size);
+}
+
+// rebuilds a canvas from its committed stroke history — used after an
+// undo/redo so the visible pixels always match the authoritative stroke list
+export function redrawStrokes(
+  ctx: CanvasRenderingContext2D,
+  size: number,
+  strokes: DrawSegment[],
+): void {
+  clearCanvas(ctx, size);
+  for (const stroke of strokes) {
+    drawStroke(ctx, stroke.points, stroke.color, stroke.lineWidth);
   }
 }

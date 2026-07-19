@@ -1,8 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import pixelmatch from 'pixelmatch';
 import sharp from 'sharp';
+import {
+  SIMILARITY_COMPARISON_SIZE as COMPARISON_SIZE,
+  SIMILARITY_THRESHOLD,
+  computeSimilarityScore,
+} from '@similart/shared-types';
 
-const COMPARISON_SIZE = 256;
 const DATA_URL_PREFIX = /^data:image\/\w+;base64,/;
 
 @Injectable()
@@ -20,10 +24,10 @@ export class SimilarityService {
       null,
       COMPARISON_SIZE,
       COMPARISON_SIZE,
-      { threshold: 0.1 },
+      { threshold: SIMILARITY_THRESHOLD },
     );
 
-    return Math.round((1 - diffPixels / totalPixels) * 10000) / 100;
+    return computeSimilarityScore(diffPixels, totalPixels);
   }
 
   private async fetchImageBuffer(url: string): Promise<Buffer> {

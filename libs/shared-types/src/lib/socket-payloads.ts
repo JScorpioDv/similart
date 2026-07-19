@@ -1,5 +1,6 @@
 import { ImageInfo, RoomState } from './room.types.js';
 import { RoundResult } from './game.types.js';
+import { DrawSegment } from './draw.types.js';
 
 // client -> server
 
@@ -12,7 +13,26 @@ export interface SubmitDrawingPayload {
   canvasData: string;
 }
 
+export interface ProgressPayload {
+  similarityPercent: number;
+}
+
 // server -> client
+
+export interface UndoAppliedPayload {
+  userId: string;
+  strokeId: string;
+}
+
+export interface RedoAppliedPayload {
+  userId: string;
+  segment: DrawSegment;
+}
+
+export interface OpponentProgressPayload {
+  userId: string;
+  similarityPercent: number;
+}
 
 export interface JoinedPayload {
   userId: string;
